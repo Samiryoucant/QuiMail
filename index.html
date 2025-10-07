@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuiMail - Temporary Email</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6a5af9;
+            --secondary-color: #f0f2f5;
+            --background-color: #f8f9fa;
+            --text-color: #212529;
+            --card-bg: rgba(255, 255, 255, 0.6);
+            --border-color: rgba(0, 0, 0, 0.05);
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        /* Basic Reset & Typography */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #6a5af9, #d57bff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+
+        .splash-screen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .splash-title {
+            font-size: 3rem;
+            color: white;
+            font-weight: 700;
+            letter-spacing: 2px;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+ 
+        /* App Header */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 500;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            text-align: center;
+        }
+
+        /* Main App Layout */
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            flex-grow: 1;
+        }
+
+        @media (min-width: 992px) {
+            .app-container {
+                grid-template-columns: 400px 1fr;
+            }
+        }
+
+        /* Glassmorphism Card Style */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        /* Inbox Panel */
+        .inbox-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        #email-address-container {
+            word-wrap: break-word;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--primary-color);
+            background: #eef2ff;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+
+        #inbox-list {
+            list-style: none;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 0.5rem; /* for scrollbar */
+        }
+        
+        #inbox-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #inbox-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #inbox-list::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 10px;
+        }
+        
+        .email-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .email-item:hover, .email-item.active {
+            background-color: #eef2ff;
+        }
+
+        .email-item:last-child {
+            border-bottom: none;
+        }
+
+        .email-subject {
+            font-weight: 600;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .email-details {
+            font-size: 0.85rem;
+            color: #6c757d;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.25rem;
+        }
+        .email-from {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 1rem;
+        }
+
+        /* Mail Viewer Panel */
+        .viewer-panel {
+            height: 70vh; /* Fixed height for mobile */
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 992px) {
+             .viewer-panel {
+                height: auto; /* Auto height for desktop */
+            }
+        }
+
+        #mail-viewer {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 0.5rem;
+            background: white;
+        }
+
+        /* Floating Action Buttons */
+        .fab-container {
+            position: fixed;
+            bottom: 70px; /* Above ad banner */
+            right: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            z-index: 600;
+        }
+
+        .fab {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            font-size: 1.5rem;
+        }
+
+        .fab:hover {
+            background-color: #5243e0;
+            transform: scale(1.1);
+        }
+
+        /* YouTube Popup */
+        .youtube-popup {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translate(-50%, 150%);
+            width: 90%;
+            max-width: 350px;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            z-index: 800;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .youtube-popup.show {
+            transform: translate(-50%, 0);
+        }
+
+        .popup-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .popup-text {
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            color: #555;
+        }
+        
+        .popup-button {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            background: #ff0000;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            transition: background 0.3s;
+        }
+
+        .popup-button:hover {
+            background: #cc0000;
+        }
+        
+        .popup-cancel {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        
+        /* Ad Banner Placeholder */
+        .ad-banner {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            min-height: 50px;
+            background-color: #e9ecef;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 700;
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        /* Utility Classes */
+        .hidden {
+            display: none;
+        }
+
+        .message {
+            text-align: center;
+            padding: 1rem;
+            color: #6c757d;
+        }
+    </style>
+    
+    
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div class="splash-screen" id="splash-screen">
+        <h1 class="splash-title">QuiMail</h1>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-root" class="hidden">
+        <header>QuiMail</header>
+
+<!-- Free Gmail Promo Card -->
+<div style="
+    max-width: 350px;
+    margin: 1.5rem auto;
+    padding: 1rem 1.5rem;
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+">
+    <a href="https://www.revenuecpmgate.com/ihtumrm7?key=fe63ae7d5794d2eee01b38da1ae4042e" 
+       target="_blank" 
+       style="
+           display: inline-block;
+           padding: 0.6rem 1.2rem;
+           font-weight: 600;
+           font-size: 0.95rem;
+           color: #fff;
+           background: #6a5af9;
+           border-radius: 8px;
+           text-decoration: none;
+           transition: transform 0.2s ease, background 0.3s ease;
+       "
+       onmouseover="this.style.transform='scale(1.05)'; this.style.background='#5243e0';"
+       onmouseout="this.style.transform='scale(1)'; this.style.background='#6a5af9';"
+    >
+        Find Unlimited Free Gmail
+    </a>
+</div>
+
+
+        <main class="app-container">
+            <!-- Left Panel: Inbox -->
+            <section class="card inbox-panel">
+                <h2 class="card-title">Inbox</h2>
+                <div id="email-address-container">
+                    No inbox generated.
+                </div>
+                <div id="inbox-list-container">
+                     <p id="inbox-message" class="message">No emails yet. Tap Refresh.</p>
+                     <ul id="inbox-list"></ul>
+                </div>
+            </section>
+
+            <!-- Right Panel: Mail Viewer -->
+            <section class="card viewer-panel">
+                <h2 class="card-title">Mail Viewer</h2>
+                <iframe id="mail-viewer" src="about:blank" title="Email Content"></iframe>
+            </section>
+        </main>
+        
+        <!-- Floating Action Buttons -->
+        <div class="fab-container">
+             <button class="fab" id="generate-btn" title="Generate New Inbox">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+             <button class="fab" id="refresh-btn" title="Refresh Inbox">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            </button>
+             <button class="fab" id="copy-btn" title="Copy Address">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            </button>
+             <button class="fab" id="delete-btn" title="Delete Inbox">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+            </button>
+        </div>
+
+        <!-- Ad banner placeholder -->
+        <div class="ad-banner" id="ad-banner-bottom">
+           
+<script type="text/javascript">
+	atOptions = {
+		'key' : '5158ad583f6e1dc5200a5c8b372e061c',
+		'format' : 'iframe',
+		'height' : 50,
+		'width' : 320,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/5158ad583f6e1dc5200a5c8b372e061c/invoke.js"></script>
+            
+        </div>
+        
+    
+<!-- YouTube Animated Popup with Cancel Anytime -->
+<div class="youtube-popup" id="youtube-popup">
+    <div class="popup-header">
+        <h3>Support QuiMail</h3>
+        <button class="popup-close" id="popup-cancel-btn">&times;</button>
+    </div>
+    <p class="popup-text">Subscribe to our YouTube channel for updates and free tools.</p>
+    <div class="youtube-video-container">
+        <iframe width="560" height="315" 
+            src="https://www.youtube.com/embed/5LtvTPqF1QY?si=e0Kfvnd_mEdSJRF0" 
+            title="YouTube video player" frameborder="0" 
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            referrerpolicy="strict-origin-when-cross-origin" 
+            allowfullscreen>
+        </iframe>
+    </div>
+</div>
+
+<style>
+.youtube-popup {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(150%);
+    width: 90%;
+    max-width: 380px;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(15px);
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 10px 40px rgba(106, 90, 249, 0.6);
+    text-align: center;
+    z-index: 1000;
+    opacity: 0;
+    transition: transform 0.6s ease, opacity 0.6s ease;
+}
+.youtube-popup.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+.youtube-popup::before {
+    content: '';
+    position: absolute;
+    top: -5px; left: -5px; right: -5px; bottom: -5px;
+    border-radius: 1.25rem;
+    box-shadow: 0 0 15px #6a5af9, 0 0 30px #d57bff, 0 0 45px #6a5af9;
+    opacity: 0.6;
+    pointer-events: none;
+    animation: glow 2.5s infinite alternate;
+}
+.youtube-popup .popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+.youtube-popup .popup-header h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #6a5af9;
+}
+.youtube-popup .popup-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #6a5af9;
+    cursor: pointer;
+    transition: transform 0.3s ease, color 0.3s ease;
+}
+.youtube-popup .popup-close:hover {
+    color: #d57bff;
+    transform: scale(1.2);
+}
+.youtube-popup .popup-text {
+    font-size: 0.95rem;
+    color: #333;
+    margin-bottom: 0.75rem;
+}
+.youtube-video-container {
+    width: 100%;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(106, 90, 249, 0.4);
+}
+@keyframes glow {
+    0% { box-shadow: 0 0 10px #6a5af9,0 0 20px #d57bff,0 0 30px #6a5af9; }
+    50% { box-shadow: 0 0 20px #d57bff,0 0 35px #6a5af9,0 0 50px #d57bff; }
+    100% { box-shadow: 0 0 10px #6a5af9,0 0 20px #d57bff,0 0 30px #6a5af9; }
+}
+.youtube-video-container iframe { width: 100%; height: 200px; }
+@media (min-width:768px) { .youtube-video-container iframe { height: 250px; } }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const youtubePopup = document.getElementById('youtube-popup');
+    const popupCloseBtn = document.getElementById('popup-cancel-btn');
+
+    // Show popup immediately after 2s
+    setTimeout(() => {
+        youtubePopup.classList.add('show');
+    }, 2000);
+
+    // Auto-close after 10s
+    setTimeout(() => {
+        youtubePopup.classList.remove('show');
+    }, 12000); // 2s delay + 10s = 12s total
+
+    // Cancel button works anytime
+    popupCloseBtn.addEventListener('click', () => {
+        youtubePopup.classList.remove('show');
+    });
+});
+</script>
+
+    
+
+        <!-- Video Ad Modal Placeholder (not implemented visually but structured in JS) -->
+         <div id="video-ad-modal" class="hidden">
+            <!-- Video ad script would go here -->
+            <script type='text/javascript' src='//pl27800937.revenuecpmgate.com/1f/38/4d/1f384d70f146e9d2ba8b449618a1e580.js'></script>
+            
+         </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const splashScreen = document.getElementById('splash-screen');
+            const appRoot = document.getElementById('app-root');
+            const generateBtn = document.getElementById('generate-btn');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const deleteBtn = document.getElementById('delete-btn');
+            const emailAddressContainer = document.getElementById('email-address-container');
+            const inboxList = document.getElementById('inbox-list');
+            const inboxMessage = document.getElementById('inbox-message');
+            const mailViewer = document.getElementById('mail-viewer');
+            const youtubePopup = document.getElementById('youtube-popup');
+            const popupCancelBtn = document.getElementById('popup-cancel-btn');
+
+            // --- API & State ---
+            const API_KEY = '1b61dd3c8df55aaec8311098a07cc20d8096e1cbfd6a88b8282988b3a6db327a';
+            const BASE_URL = 'https://api.internal.temp-mail.io/api/v3';
+            let currentEmail = null;
+            let currentToken = null;
+
+            // --- Functions ---
+            const showToast = (message, isError = false) => {
+                const toast = document.createElement('div');
+                toast.textContent = message;
+                toast.style.position = 'fixed';
+                toast.style.bottom = '90px';
+                toast.style.left = '50%';
+                toast.style.transform = 'translateX(-50%)';
+                toast.style.padding = '12px 20px';
+                toast.style.borderRadius = '8px';
+                toast.style.backgroundColor = isError ? '#f44336' : '#4caf50';
+                toast.style.color = 'white';
+                toast.style.zIndex = '1001';
+                toast.style.boxShadow = '0 4px 15px rgba(0,0,0,0.2)';
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 3000);
+            };
+
+            const apiRequest = async (endpoint, options = {}) => {
+                // Using a CORS proxy to bypass browser's same-origin policy restrictions.
+                const PROXY_URL = 'https://corsproxy.io/?';
+                try {
+                    const response = await fetch(`${PROXY_URL}${BASE_URL}${endpoint}`, options);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    console.error('API Request Error:', error);
+                    showToast('An API error occurred.', true);
+                    return null;
+                }
+            };
+            
+            const renderInbox = (emails) => {
+                inboxList.innerHTML = '';
+                if (emails.length === 0) {
+                    inboxMessage.classList.remove('hidden');
+                    return;
+                }
+                inboxMessage.classList.add('hidden');
+                
+                emails.forEach(email => {
+                    const li = document.createElement('li');
+                    li.classList.add('email-item');
+                    li.dataset.id = email.id;
+
+                    const date = new Date(email.created_at);
+                    const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    li.innerHTML = `
+                        <span class="email-subject">${email.subject || '(No Subject)'}</span>
+                        <div class="email-details">
+                            <span class="email-from">${email.from}</span>
+                            <span class="email-time">${timeString}</span>
+                        </div>
+                    `;
+                    li.addEventListener('click', () => {
+                         // Highlight active email
+                        document.querySelectorAll('.email-item').forEach(item => item.classList.remove('active'));
+                        li.classList.add('active');
+                        openEmail(email.id);
+                    });
+                    inboxList.appendChild(li);
+                });
+            };
+
+            const generateNewInbox = async () => {
+                showToast('Generating new inbox...');
+                const data = await apiRequest('/email/new', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 'api_key': API_KEY })
+                });
+
+                if (data && data.email && data.token) {
+                    currentEmail = data.email;
+                    currentToken = data.token;
+                    localStorage.setItem('quimail_inbox', JSON.stringify({ email: currentEmail, token: currentToken }));
+                    updateUI();
+                    showToast('New inbox created!');
+                }
+            };
+            
+            const refreshInbox = async () => {
+                if (!currentEmail || !currentToken) {
+                    showToast('Please generate an inbox first.', true);
+                    return;
+                }
+                showToast('Refreshing inbox...');
+                const data = await apiRequest(`/email/${currentEmail}/messages`, {
+                     headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (data) {
+                    renderInbox(data);
+                    showToast('Inbox refreshed!');
+                }
+            };
+
+            const openEmail = async (messageId) => {
+                if (!currentToken) {
+                    showToast('Authentication token not found.', true);
+                    return;
+                }
+                showToast('Loading email...');
+                mailViewer.srcdoc = "Loading...";
+
+                // FIX: Changed from /messages/ to /message/ to correct the API endpoint.
+                // The plural endpoint was causing a 500 Internal Server Error.
+                const data = await apiRequest(`/message/${messageId}`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+
+                if (data && data.body_html) {
+                    mailViewer.srcdoc = data.body_html;
+                } else if (data && data.body_text) {
+                    // Fallback to text version if HTML is not available
+                    mailViewer.srcdoc = `<pre style="padding: 1rem; font-family: sans-serif; white-space: pre-wrap; word-wrap: break-word;">${data.body_text}</pre>`;
+                } else {
+                    mailViewer.srcdoc = `<div style="padding: 1rem; font-family: sans-serif;">Could not load email content.</div>`;
+                    showToast('Failed to retrieve email content.', true);
+                }
+            };
+
+            const copyAddress = () => {
+                if (!currentEmail) {
+                    showToast('No email address to copy.', true);
+                    return;
+                }
+                
+                const textArea = document.createElement("textarea");
+                textArea.value = currentEmail;
+                
+                // Avoid scrolling to bottom
+                textArea.style.top = "0";
+                textArea.style.left = "0";
+                textArea.style.position = "fixed";
+            
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+            
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        showToast('Email address copied to clipboard!');
+                    } else {
+                        showToast('Failed to copy address.', true);
+                    }
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                    showToast('Failed to copy address.', true);
+                }
+            
+                document.body.removeChild(textArea);
+            };
+
+            const deleteInbox = async () => {
+                if (!currentEmail || !currentToken) {
+                    showToast('No inbox to delete.', true);
+                    return;
+                }
+                 const data = await apiRequest('/email/delete', {
+                    method: 'DELETE',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                     },
+                    body: JSON.stringify({ 'email': currentEmail })
+                });
+
+                showToast('Deleting inbox...');
+                localStorage.removeItem('quimail_inbox');
+                currentEmail = null;
+                currentToken = null;
+                updateUI();
+                showToast('Inbox deleted successfully!');
+            };
+
+            const updateUI = () => {
+                if (currentEmail) {
+                    emailAddressContainer.textContent = currentEmail;
+                } else {
+                    emailAddressContainer.textContent = 'No inbox generated.';
+                    inboxList.innerHTML = '';
+                    inboxMessage.classList.remove('hidden');
+                    mailViewer.src = 'about:blank';
+                }
+            };
+            
+            const showYouTubePopup = () => {
+                const hasVisited = localStorage.getItem('quimail_visited');
+                if (!hasVisited) {
+                    setTimeout(() => {
+                        youtubePopup.classList.add('show');
+                        
+                        const autoClose = setTimeout(() => {
+                            youtubePopup.classList.remove('show');
+                        }, 5000);
+
+                        popupCancelBtn.addEventListener('click', () => {
+                             clearTimeout(autoClose);
+                             youtubePopup.classList.remove('show');
+                        });
+
+                        localStorage.setItem('quimail_visited', 'true');
+                    }, 2000); // Show popup 2 seconds after app loads
+                }
+            };
+            
+            // --- Initialization ---
+            const init = () => {
+                // Splash screen logic
+                setTimeout(() => {
+                    splashScreen.classList.add('fade-out');
+                    appRoot.classList.remove('hidden');
+                    showYouTubePopup();
+                }, 1200);
+
+                // Restore session from localStorage
+                const savedInbox = localStorage.getItem('quimail_inbox');
+                if (savedInbox) {
+                    const { email, token } = JSON.parse(savedInbox);
+                    currentEmail = email;
+                    currentToken = token;
+                    updateUI();
+                    refreshInbox();
+                }
+
+                // Event Listeners
+                generateBtn.addEventListener('click', generateNewInbox);
+                refreshBtn.addEventListener('click', refreshInbox);
+                copyBtn.addEventListener('click', copyAddress);
+                deleteBtn.addEventListener('click', deleteInbox);
+            };
+
+            init();
+        });
+ 
+    </script>
+    
+    <script type='text/javascript' src='//pl27795021.revenuecpmgate.com/1b/8e/60/1b8e60a48759288a58b0c4073cfeaaf2.js'></script>
+   <script async="async" data-cfasync="false" src="//pl27795032.revenuecpmgate.com/f81967555b4ea93149b6bb1826a68186/invoke.js"></script>
+<div id="container-f81967555b4ea93149b6bb1826a68186"></div>
+
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : '6dc63b612f981bb88fcd3df58916187b',
+		'format' : 'iframe',
+		'height' : 90,
+		'width' : 728,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/6dc63b612f981bb88fcd3df58916187b/invoke.js"></script>
+
+<script type="text/javascript">
+	atOptions = {
+		'key' : 'ec4b7cf8777483e69c3d1bb7cc252b02',
+		'format' : 'iframe',
+		'height' : 60,
+		'width' : 468,
+		'params' : {}
+	};
+</script>
+<script type="text/javascript" src="//www.highperformanceformat.com/ec4b7cf8777483e69c3d1bb7cc252b02/invoke.js"></script>
+
+<script type='text/javascript' src='//pl27800937.revenuecpmgate.com/1f/38/4d/1f384d70f146e9d2ba8b449618a1e580.js'></script>
+</body>
+</html>
+
